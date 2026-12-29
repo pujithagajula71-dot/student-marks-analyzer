@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Marks Analyzer</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6fb;--ink:#14213d;--line:#b9c5da;--accent:#1f4fbf;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a30;--ink:#e8eefc;--line:#3b4a6b;--accent:#8fb0ff;--on:#101a30}}
+body{margin:0 auto;max-width:36rem;padding:1.5rem 1rem;background:var(--bg);color:var(--ink);font-family:Verdana,sans-serif;line-height:1.5}
+h1{font-family:Georgia,serif;margin:0 0 1rem}
+form{display:flex;flex-wrap:wrap;gap:.5rem}
+input,button{font:inherit;padding:.5rem;border-radius:4px;border:1px solid var(--line)}
+input{background:transparent;color:var(--ink);min-width:0;flex:1}
+button{background:var(--accent);color:var(--on);border-color:var(--accent);cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:1.5rem 0}
+th,td{text-align:left;padding:.4rem;border-bottom:1px solid var(--line)}
+dl{display:grid;grid-template-columns:auto auto;gap:.3rem 1rem}
+dd{margin:0;font-weight:bold;text-align:right}
+</style>
+</head>
+<body>
+<h1>Student Marks Analyzer</h1>
+<form id="form">
+  <input id="name" placeholder="Student name" aria-label="Student name" required>
+  <input id="marks" type="number" min="0" max="100" placeholder="Marks (0-100)" aria-label="Marks" required>
+  <button>Save marks</button>
+</form>
+<table>
+  <thead><tr><th>Name</th><th>Marks</th><th>Grade</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<h2>Class report</h2>
+<dl id="report"></dl>
+<script>
+const students = new Map([["Anu",78],["Ravi",45],["Sita",92],["Kiran",30],["Meena",66]]);
+const PASS = 35;
+const $ = id => document.getElementById(id);
+const grade = m => m >= 90 ? "A" : m >= 75 ? "B" : m >= 50 ? "C" : m >= PASS ? "D" : "F";
+
+function cell(parent, tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.appendChild(el);
+}
+
+function render() {
+  const sorted = [...students].sort((a, b) => b[1] - a[1]);
+  $("rows").textContent = "";
+  for (const [name, m] of sorted) {
+    const tr = $("rows").insertRow();
+    [name, m, grade(m)].forEach(v => cell(tr, "td", v));
+  }
+  const marks = sorted.map(s => s[1]);
+  const n = marks.length;
+  const mean = marks.reduce((a, b) => a + b, 0) / n;
+  const median = (marks[Math.floor((n - 1) / 2)] + marks[Math.floor(n / 2)]) / 2;
+  const sd = Math.sqrt(marks.reduce((a, m) => a + (m - mean) ** 2, 0) / n);
+  const pass = marks.filter(m => m >= PASS).length / n * 100;
+  $("report").textContent = "";
+  [["Total students", n], ["Mean", mean.toFixed(2)], ["Median", median],
+   ["Standard deviation", sd.toFixed(2)], ["Pass percentage", pass.toFixed(1) + "%"],
+   ["Topper", sorted[0][0] + " (" + sorted[0][1] + ")"]].forEach(([k, v]) => {
+    cell($("report"), "dt", k);
+    cell($("report"), "dd", v);
+  });
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("name").value.trim();
+  const marks = Number($("marks").value);
+  if (!name || !Number.isInteger(marks)) return;
+  students.set(name[0].toUpperCase() + name.slice(1).toLowerCase(), marks);
+  e.target.reset();
+  render();
+});
+render();
+</script>
+</body>
+</html>
